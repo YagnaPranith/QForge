@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QuantumForge AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:       #04070f;
+  --bg2:      #080f1e;
+  --bg3:      #0d1530;
+  --panel:    #0a1020;
+  --border:   #1a2d52;
+  --cyan:     #00e5ff;
+  --cyan2:    #00b8d4;
+  --lime:     #a3e635;
+  --amber:    #f59e0b;
+  --red:      #ef4444;
+  --text:     #c8d8f0;
+  --muted:    #4a6080;
+  --mono:     'Space Mono', monospace;
+  --display:  'Syne', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--display);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Background grid ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 24px 60px; }
+
+/* ── Header ── */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 0 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+.logo-wrap { display: flex; align-items: center; gap: 14px; }
+.logo-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: var(--bg3); border: 1px solid var(--cyan2);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 20px rgba(0,229,255,0.15);
+}
+.logo-icon svg { width: 24px; height: 24px; }
+.logo-text { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; color: #fff; }
+.logo-text span { color: var(--cyan); }
+.badge {
+  font-family: var(--mono); font-size: 10px; padding: 4px 10px;
+  border: 1px solid var(--border); border-radius: 20px; color: var(--muted);
+  letter-spacing: .08em;
+}
+
+/* ── Input area ── */
+.input-section { margin-bottom: 28px; }
+.input-label { font-size: 11px; font-family: var(--mono); color: var(--muted); letter-spacing: .12em; margin-bottom: 10px; }
+.input-row { display: flex; gap: 10px; }
+#prompt {
+  flex: 1; background: var(--panel); border: 1px solid var(--border);
+  color: #fff; padding: 14px 18px; font-family: var(--mono); font-size: 14px;
+  border-radius: 8px; outline: none; transition: border .2s;
+}
+#prompt:focus { border-color: var(--cyan2); }
+#prompt::placeholder { color: var(--muted); }
+#goBtn {
+  padding: 14px 28px; background: var(--cyan); color: #000;
+  border: none; border-radius: 8px; font-family: var(--display);
+  font-weight: 800; font-size: 14px; cursor: pointer;
+  transition: .15s; white-space: nowrap; letter-spacing: .03em;
+}
+#goBtn:hover:not(:disabled) { background: #33ecff; box-shadow: 0 0 24px rgba(0,229,255,0.4); }
+#goBtn:disabled { opacity: .35; cursor: not-allowed; }
+
+/* ── Status bar ── */
+#statusBar {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  min-height: 28px; margin-bottom: 20px;
+}
+.pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.2} }
+.done-icon { color: var(--lime); font-size: 13px; }
+
+/* ── Main grid ── */
+.grid-main { display: grid; grid-template-columns: 1fr 340px; gap: 16px; margin-bottom: 16px; }
+.grid-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* ── Panel base ── */
+.panel {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px;
+}
+.panel-hd {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.panel-title {
+  font-size: 10px; font-family: var(--mono); letter-spacing: .14em;
+  color: var(--muted); text-transform: uppercase;
+}
+.panel-tag {
+  font-size: 10px; font-family: var(--mono); padding: 3px 8px;
+  border-radius: 4px; border: 1px solid var(--border); color: var(--muted);
+}
+
+/* ── Chip visualization ── */
+#chipCanvas { width: 100%; border-radius: 8px; display: block; }
+
+/* ── Score chart ── */
+#scoreChart { width: 100%; border-radius: 8px; display: block; }
+
+/* ── Iteration list ── */
+.iter-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.iter-list::-webkit-scrollbar { width: 4px; }
+.iter-list::-webkit-scrollbar-track { background: transparent; }
+.iter-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.iter-card {
+  padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg3); cursor: pointer; transition: .12s;
+}
+.iter-card:hover { border-color: var(--cyan2); }
+.iter-card.active { border-color: var(--cyan); background: rgba(0,229,255,0.05); }
+.iter-card.best { border-color: var(--lime); }
+.iter-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.iter-name { font-size: 13px; font-weight: 600; color: #fff; }
+.iter-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+.score-pill {
+  font-family: var(--mono); font-size: 11px; padding: 2px 8px;
+  border-radius: 20px; font-weight: 700;
+}
+.pill-bad  { background: rgba(239,68,68,.15);  color: #ef4444; border: 1px solid rgba(239,68,68,.3); }
+.pill-ok   { background: rgba(245,158,11,.15); color: #f59e0b; border: 1px solid rgba(245,158,11,.3); }
+.pill-good { background: rgba(163,230,53,.15); color: #a3e635; border: 1px solid rgba(163,230,53,.3); }
+.pill-best { background: rgba(0,229,255,.12);  color: var(--cyan); border: 1px solid rgba(0,229,255,.3); }
+
+/* ── Metrics grid ── */
+.metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.metric-box {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px;
+}
+.metric-lbl { font-size: 10px; font-family: var(--mono); color: var(--muted); letter-spacing: .08em; margin-bottom: 5px; }
+.metric-val { font-size: 22px; font-weight: 800; color: #fff; line-height: 1; }
+.metric-unit { font-size: 11px; color: var(--muted); margin-left: 2px; font-weight: 400; }
+.bar-track { height: 3px; background: var(--border); border-radius: 2px; margin-top: 8px; }
+.bar-fill  { height: 100%; border-radius: 2px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+
+.best-banner {
+  display: none; background: rgba(163,230,53,.08); border: 1px solid rgba(163,230,53,.3);
+  border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--lime);
+  font-family: var(--mono); margin-bottom: 12px;
+}
+.best-banner.show { display: block; }
+
+/* ── AI Panel tabs ── */
+.tab-row { display: flex; gap: 4px; margin-bottom: 14px; }
+.tab-btn {
+  padding: 5px 12px; font-size: 11px; font-family: var(--mono);
+  border-radius: 6px; cursor: pointer; border: 1px solid var(--border);
+  background: transparent; color: var(--muted); transition: .12s; letter-spacing: .04em;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { background: var(--bg3); border-color: var(--cyan2); color: var(--cyan); }
+.tab-pane { display: none; }
+.tab-pane.show { display: block; }
+
+/* ── Error items ── */
+.err-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 7px 10px; border-radius: 6px; margin-bottom: 5px;
+  background: rgba(239,68,68,.07); border: 1px solid rgba(239,68,68,.18);
+  font-size: 12px; color: #f87171; font-family: var(--mono); line-height: 1.5;
+}
+.err-dot { width: 6px; height: 6px; border-radius: 50%; background: #ef4444; flex-shrink: 0; margin-top: 4px; }
+.ok-msg { font-size: 12px; color: var(--lime); font-family: var(--mono); padding: 8px 0; }
+
+/* ── Reco items ── */
+.reco-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 7px 10px; border-radius: 6px; margin-bottom: 5px;
+  background: rgba(0,229,255,.05); border: 1px solid rgba(0,229,255,.12);
+  font-size: 12px; color: var(--cyan2); font-family: var(--mono); line-height: 1.5;
+}
+.reco-arrow { color: var(--cyan); flex-shrink: 0; }
+
+/* ── Code block ── */
+.code-block {
+  background: #020508; border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px; font-family: var(--mono); font-size: 11px; color: #7ec8e3;
+  white-space: pre; overflow-x: auto; max-height: 260px; overflow-y: auto;
+  line-height: 1.7;
+}
+.code-block::-webkit-scrollbar { width: 4px; height: 4px; }
+.code-block::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ── Empty states ── */
+.empty {
+  text-align: center; padding: 2rem; font-size: 12px;
+  color: var(--muted); font-family: var(--mono);
+}
+
+/* ── Viz image ── */
+#vizImg {
+  width: 100%; border-radius: 8px; border: 1px solid var(--border);
+  display: none; margin-top: 14px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-wrap">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="12" r="3" stroke="#00e5ff" stroke-width="1.5"/>
+          <circle cx="12" cy="4"  r="1.5" stroke="#00e5ff" stroke-width="1.2"/>
+          <circle cx="12" cy="20" r="1.5" stroke="#00e5ff" stroke-width="1.2"/>
+          <circle cx="4"  cy="12" r="1.5" stroke="#00e5ff" stroke-width="1.2"/>
+          <circle cx="20" cy="12" r="1.5" stroke="#00e5ff" stroke-width="1.2"/>
+          <line x1="12" y1="7"  x2="12" y2="9"  stroke="#00e5ff" stroke-width="1"/>
+          <line x1="12" y1="15" x2="12" y2="17" stroke="#00e5ff" stroke-width="1"/>
+          <line x1="7"  y1="12" x2="9"  y2="12" stroke="#00e5ff" stroke-width="1"/>
+          <line x1="15" y1="12" x2="17" y2="12" stroke="#00e5ff" stroke-width="1"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">Quantum<span>Forge</span> AI</div>
+      </div>
+    </div>
+    <span class="badge">RL-DRIVEN CHIP OPTIMIZER</span>
+  </header>
+
+  <!-- Input -->
+  <div class="input-section">
+    <div class="input-label">// DESIGN PROMPT</div>
+    <div class="input-row">
+      <input id="prompt" value="design a 4-qubit low-noise transmon chip"
+             placeholder="e.g. design a 5-qubit transmon chip with low noise"/>
+      <button id="goBtn" onclick="startDesign()">OPTIMIZE →</button>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div id="statusBar"><span style="color:var(--muted);font-family:var(--mono);font-size:11px">Awaiting prompt…</span></div>
+
+  <!-- Main layout -->
+  <div class="grid-main">
+
+    <!-- Chip canvas + viz -->
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Chip Schematic</span>
+        <span class="panel-tag" id="chipTag">—</span>
+      </div>
+      <canvas id="chipCanvas" width="740" height="300"></canvas>
+      <img id="vizImg" src="" alt="Backend visualization"/>
+    </div>
+
+    <!-- Iteration history -->
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">RL Iteration History</span>
+        <span class="panel-tag" id="iterCount">0 runs</span>
+      </div>
+      <div class="iter-list" id="iterList">
+        <div class="empty">Run a design to see RL iterations</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="grid-bottom">
+
+    <!-- Metrics -->
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Performance Metrics</span>
+        <span class="panel-tag" id="metaChipType">—</span>
+      </div>
+      <div class="best-banner" id="bestBanner">★ Best chip — RL optimization converged</div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-lbl">GATE FIDELITY</div>
+          <div class="metric-val" id="m-fidelity">—<span class="metric-unit">%</span></div>
+          <div class="bar-track"><div class="bar-fill" id="p-fidelity" style="width:0%;background:#a3e635"></div></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-lbl">T1 COHERENCE</div>
+          <div class="metric-val" id="m-t1">—<span class="metric-unit">μs</span></div>
+          <div class="bar-track"><div class="bar-fill" id="p-t1" style="width:0%;background:#00e5ff"></div></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-lbl">COUPLING</div>
+          <div class="metric-val" id="m-coupling">—</div>
+          <div class="bar-track"><div class="bar-fill" id="p-coupling" style="width:0%;background:#f59e0b"></div></div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-lbl">RL SCORE</div>
+          <div class="metric-val" id="m-score" style="color:var(--cyan)">—</div>
+          <div class="bar-track"><div class="bar-fill" id="p-score" style="width:0%;background:#00e5ff"></div></div>
+        </div>
+      </div>
+      <canvas id="scoreChart" width="500" height="100"></canvas>
+    </div>
+
+    <!-- AI Analysis -->
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">AI Analysis</span>
+        <span class="panel-tag" id="iterLabel">v—</span>
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchTab('errors',this)">Errors</button>
+        <button class="tab-btn"        onclick="switchTab('recos',this)">Optimizations</button>
+        <button class="tab-btn"        onclick="switchTab('code',this)">Qiskit Code</button>
+        <button class="tab-btn"        onclick="switchTab('freq',this)">Frequencies</button>
+      </div>
+      <div id="tab-errors" class="tab-pane show"></div>
+      <div id="tab-recos"  class="tab-pane"></div>
+      <div id="tab-code"   class="tab-pane"></div>
+      <div id="tab-freq"   class="tab-pane"></div>
+    </div>
+
+  </div>
+</div><!-- .app -->
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────
+let iterations   = [];
+let bestIdx      = -1;
+let activeIter   = -1;
+let qiskit_code  = '';
+let running      = false;
+
+// ── Tab switching ──────────────────────────────────────────────────────
+function switchTab(t, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('show'));
+  document.getElementById('tab-' + t).classList.add('show');
+}
+
+// ── Score helpers ──────────────────────────────────────────────────────
+function pillClass(s) {
+  if (s >= 88) return 'pill-best';
+  if (s >= 75) return 'pill-good';
+  if (s >= 58) return 'pill-ok';
+  return 'pill-bad';
+}
+
+// ── Draw chip schematic ────────────────────────────────────────────────
+function drawChip(iter) {
+  const canvas = document.getElementById('chipCanvas');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = '#040810';
+  ctx.beginPath(); ctx.roundRect(0,0,W,H,10); ctx.fill();
+
+  // Grid
+  ctx.strokeStyle = 'rgba(0,229,255,0.04)';
+  ctx.lineWidth = 0.5;
+  for (let x=0; x<W; x+=30) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y=0; y<H; y+=30) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Chip boundary
+  ctx.strokeStyle = 'rgba(0,229,255,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.fillStyle = 'rgba(0,20,50,0.5)';
+  ctx.beginPath(); ctx.roundRect(18,18,W-36,H-36,12); ctx.fill(); ctx.stroke();
+
+  if (!iter) return;
+
+  const n    = iter.qubits || 4;
+  const sc   = iter.score;
+  const cols = n <= 4 ? 2 : 3;
+  const rows = Math.ceil(n / cols);
+
+  const qW = 80, qH = 60;
+  const gx = (W - cols*qW) / (cols + 1);
+  const gy = (H - rows*qH) / (rows + 1);
+
+  const positions = [];
+  for (let i=0; i<n; i++) {
+    const c = i % cols, r = Math.floor(i / cols);
+    positions.push([gx*(c+1)+qW*c + qW/2, gy*(r+1)+qH*r + qH/2]);
+  }
+
+  // Coupling lines
+  for (let i=0; i<n-1; i++) {
+    const [x1,y1] = positions[i];
+    const [x2,y2] = positions[i+1];
+    const dist = Math.hypot(x2-x1, y2-y1);
+    if (dist > 200) continue;
+
+    ctx.setLineDash([5,5]);
+    ctx.strokeStyle = 'rgba(0,160,220,0.3)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Coupler box
+    const mx=(x1+x2)/2, my=(y1+y2)/2;
+    ctx.fillStyle = '#0a1530';
+    ctx.strokeStyle = '#1e4a8a';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.roundRect(mx-12,my-7,24,14,4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,150,200,0.7)';
+    ctx.font = '7px Space Mono, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('CPL', mx, my);
+  }
+
+  // Qubits
+  positions.forEach(([x,y], i) => {
+    const hasError = iter.errors && iter.errors.some(e => e.includes(`Q${i+1}`));
+    const qColor  = hasError ? '#ef4444' : '#00e5ff';
+    const qFill   = hasError ? 'rgba(239,68,68,0.08)' : 'rgba(0,229,255,0.06)';
+
+    // Readout resonator
+    ctx.fillStyle = 'rgba(0,80,160,0.15)';
+    ctx.strokeStyle = 'rgba(0,150,220,0.4)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.roundRect(x-qW/2+4, y-qH/2-18, qW-8, 14, 3); ctx.fill(); ctx.stroke();
+    // Meander lines
+    ctx.strokeStyle = 'rgba(0,180,230,0.6)'; ctx.lineWidth = 0.8;
+    for (let t=0; t<5; t++) {
+      ctx.beginPath(); ctx.moveTo(x-26+t*11, y-qH/2-16); ctx.lineTo(x-26+t*11, y-qH/2-7); ctx.stroke();
+    }
+
+    // Qubit pocket
+    if (hasError) {
+      ctx.shadowBlur = 12; ctx.shadowColor = '#ef4444';
+    }
+    ctx.fillStyle = qFill;
+    ctx.strokeStyle = qColor;
+    ctx.lineWidth = hasError ? 1.5 : 1;
+    ctx.beginPath(); ctx.roundRect(x-qW/2+4, y-qH/2+2, qW-8, qH-10, 6); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Josephson junction X
+    ctx.strokeStyle = qColor; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(x-8, y-8); ctx.lineTo(x+8, y+8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+8, y-8); ctx.lineTo(x-8, y+8); ctx.stroke();
+
+    // Control ports
+    [[x-qW/2+4, y+4],[x+qW/2-4, y+4]].forEach(([px,py]) => {
+      ctx.fillStyle = '#0a1a30'; ctx.strokeStyle = 'rgba(0,150,220,0.4)'; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.roundRect(px-7,py-4,14,8,2); ctx.fill(); ctx.stroke();
+    });
+
+    // Label
+    ctx.fillStyle = hasError ? '#f87171' : 'rgba(0,200,240,0.85)';
+    ctx.font = 'bold 10px Space Mono, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`Q${i+1}`, x, y + qH/2 - 8);
+
+    // Frequency label
+    if (iter.qubit_freqs && iter.qubit_freqs[i] !== undefined) {
+      ctx.fillStyle = 'rgba(0,180,200,0.5)';
+      ctx.font = '8px Space Mono, monospace';
+      ctx.fillText(`${iter.qubit_freqs[i].toFixed(3)} GHz`, x, y + qH/2 + 2);
+    }
+  });
+
+  // Score badge
+  const bgCol = sc>=88?'rgba(0,229,255,0.2)':sc>=75?'rgba(163,230,53,0.2)':sc>=58?'rgba(245,158,11,0.2)':'rgba(239,68,68,0.2)';
+  const txCol = sc>=88?'#00e5ff':sc>=75?'#a3e635':sc>=58?'#f59e0b':'#ef4444';
+  ctx.fillStyle = bgCol;
+  ctx.strokeStyle = txCol;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(W-110, 8, 100, 26, 13); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = txCol;
+  ctx.font = 'bold 11px Space Mono, monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(`Score: ${sc}`, W-60, 21);
+}
+
+// ── Draw score progression chart ───────────────────────────────────────
+function drawScoreChart() {
+  const canvas = document.getElementById('scoreChart');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  if (!iterations.length) return;
+
+  const scores = iterations.map(it=>it.score);
+  const best_i = iterations.reduce((bi,it,i)=>it.score>iterations[bi].score?i:bi,0);
+  const minS = Math.max(0, Math.min(...scores)-5);
+  const maxS = Math.min(100, Math.max(...scores)+8);
+  const toY  = s => H-8-(s-minS)/(maxS-minS)*(H-18);
+  const toX  = i => 10 + i/(Math.max(1,scores.length-1))*(W-20);
+
+  // Area fill
+  ctx.beginPath();
+  ctx.moveTo(toX(0), H-8);
+  scores.forEach((s,i) => ctx.lineTo(toX(i), toY(s)));
+  ctx.lineTo(toX(scores.length-1), H-8);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0,229,255,0.06)';
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  scores.forEach((s,i) => { if(i===0)ctx.moveTo(toX(i),toY(s)); else ctx.lineTo(toX(i),toY(s)); });
+  ctx.strokeStyle = 'rgba(0,229,255,0.7)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Dots
+  scores.forEach((s,i) => {
+    ctx.beginPath();
+    ctx.arc(toX(i), toY(s), i===best_i?6:3.5, 0, Math.PI*2);
+    ctx.fillStyle = i===best_i?'#a3e635':'#00e5ff';
+    ctx.fill();
+    ctx.strokeStyle = '#040810'; ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // Version label
+    ctx.fillStyle = 'rgba(100,160,200,0.6)';
+    ctx.font = '8px Space Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`v${i+1}`, toX(i), H-1);
+  });
+}
+
+// ── Update metrics panel ───────────────────────────────────────────────
+function updateMetrics(iter) {
+  if (!iter) return;
+  document.getElementById('m-fidelity').innerHTML = iter.fidelity+'<span class="metric-unit">%</span>';
+  document.getElementById('m-t1').innerHTML       = iter.t1_avg+'<span class="metric-unit">μs</span>';
+  document.getElementById('m-coupling').innerHTML = iter.coupling;
+  document.getElementById('m-score').textContent  = iter.score;
+  document.getElementById('p-fidelity').style.width = ((iter.fidelity-88)/12*100)+'%';
+  document.getElementById('p-t1').style.width       = Math.min(100, iter.t1_avg/120*100)+'%';
+  document.getElementById('p-coupling').style.width  = Math.min(100,(1-iter.coupling)*100)+'%';
+  document.getElementById('p-score').style.width     = iter.score+'%';
+  document.getElementById('metaChipType').textContent = iter.chip_type || '—';
+  document.getElementById('iterLabel').textContent    = `v${iter.iteration}`;
+
+  // Errors tab
+  const errDiv = document.getElementById('tab-errors');
+  if (!iter.errors || iter.errors.length===0) {
+    errDiv.innerHTML = '<div class="ok-msg">✓ No errors detected — design is clean</div>';
+  } else {
+    errDiv.innerHTML = iter.errors.map(e =>
+      `<div class="err-item"><div class="err-dot"></div>${e}</div>`
+    ).join('');
+  }
+
+  // Recos tab
+  const recoDiv = document.getElementById('tab-recos');
+  recoDiv.innerHTML = (iter.recommendations||[]).map(r =>
+    `<div class="reco-item"><span class="reco-arrow">→</span>${r}</div>`
+  ).join('');
+
+  // Code tab (use global best code)
+  document.getElementById('tab-code').innerHTML =
+    `<div class="code-block">${escHtml(qiskit_code)}</div>`;
+
+  // Frequencies tab
+  const freqDiv = document.getElementById('tab-freq');
+  if (iter.qubit_freqs) {
+    freqDiv.innerHTML = iter.qubit_freqs.map((f,i) =>
+      `<div style="display:flex;justify-content:space-between;padding:5px 8px;margin-bottom:4px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;font-family:var(--mono);font-size:12px">
+        <span style="color:var(--cyan2)">Q${i+1}</span>
+        <span>${f.toFixed(4)} GHz</span>
+        ${iter.t1_times?`<span style="color:var(--muted)">T1: ${iter.t1_times[i]}μs</span>`:''}
+      </div>`
+    ).join('');
+  } else {
+    freqDiv.innerHTML = '<div class="empty">No frequency data</div>';
+  }
+}
+
+// ── Render iteration list ──────────────────────────────────────────────
+function renderIterList() {
+  const div = document.getElementById('iterList');
+  if (!iterations.length) {
+    div.innerHTML = '<div class="empty">Run a design to see RL iterations</div>';
+    return;
+  }
+  document.getElementById('iterCount').textContent = iterations.length + ' runs';
+  div.innerHTML = iterations.map((it,i) => {
+    const isBest   = i === bestIdx;
+    const isActive = i === activeIter;
+    const errTxt   = !it.errors||it.errors.length===0
+      ? '✓ No errors'
+      : `${it.errors.length} error${it.errors.length>1?'s':''} detected`;
+    const delta = i>0 ? it.score - iterations[i-1].score : 0;
+    const deltaStr = i>0 ? (delta>=0?`+${delta.toFixed(1)}`:`${delta.toFixed(1)}`) : 'initial';
+    return `<div class="iter-card ${isActive?'active':''} ${isBest?'best':''}" onclick="selectIter(${i})">
+      <div class="iter-head">
+        <span class="iter-name">${isBest?'★ ':''}Chip v${i+1}</span>
+        <span class="score-pill ${pillClass(it.score)}">${it.score}</span>
+      </div>
+      <div class="iter-meta">${errTxt} · ${deltaStr}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Select an iteration ────────────────────────────────────────────────
+function selectIter(i) {
+  activeIter = i;
+  renderIterList();
+  drawChip(iterations[i]);
+  updateMetrics(iterations[i]);
+  document.getElementById('bestBanner').classList.toggle('show', i===bestIdx);
+  document.getElementById('chipTag').textContent =
+    `v${i+1} · ${iterations[i].qubits}Q`;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Main design trigger ────────────────────────────────────────────────
+async function startDesign() {
+  if (running) return;
+  running = true;
+  iterations = []; bestIdx = -1; activeIter = -1; qiskit_code = '';
+  document.getElementById('goBtn').disabled = true;
+  document.getElementById('bestBanner').classList.remove('show');
+  document.getElementById('vizImg').style.display = 'none';
+  renderIterList();
+  drawChip(null);
+  drawScoreChart();
+
+  const prompt = document.getElementById('prompt').value.trim();
+  const statusBar = document.getElementById('statusBar');
+
+  // Show loading spinner
+  statusBar.innerHTML = `<div class="pulse"></div><span>Sending prompt to RL optimizer…</span>`;
+
+  try {
+    const res  = await fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: prompt })
+    });
+    const data = await res.json();
+
+    // Animate iterations appearing one by one
+    const history  = data.history || [];
+    bestIdx        = data.best_iter ?? 0;
+    qiskit_code    = data.qiskit_code || '';
+
+    for (let i=0; i<history.length; i++) {
+      statusBar.innerHTML = `<div class="pulse"></div><span>RL iteration ${i+1}/${history.length} — score: ${history[i].score}</span>`;
+      iterations.push(history[i]);
+      activeIter = i;
+      renderIterList();
+      drawChip(history[i]);
+      updateMetrics(history[i]);
+      drawScoreChart();
+      document.getElementById('chipTag').textContent = `v${i+1} · ${history[i].qubits}Q`;
+      await new Promise(r => setTimeout(r, 420));
+    }
+
+    // Lock to best
+    activeIter = bestIdx;
+    renderIterList();
+    drawChip(iterations[bestIdx]);
+    updateMetrics(iterations[bestIdx]);
+    drawScoreChart();
+    document.getElementById('bestBanner').classList.add('show');
+    document.getElementById('chipTag').textContent =
+      `v${bestIdx+1} · ${iterations[bestIdx].qubits}Q · BEST`;
+
+    // Show matplotlib visualization
+    const img = document.getElementById('vizImg');
+    img.src = '/visualization?' + Date.now();
+    img.style.display = 'block';
+
+    statusBar.innerHTML = `<span class="done-icon">✓</span><span>Optimization complete — best chip v${bestIdx+1}, score ${iterations[bestIdx].score}</span>`;
+
+  } catch (err) {
+    statusBar.innerHTML = `<span style="color:#ef4444">✗ Error: ${err.message}. Is the Flask server running?</span>`;
+  }
+
+  document.getElementById('goBtn').disabled = false;
+  running = false;
+}
+</script>
+</body>
+</html>
